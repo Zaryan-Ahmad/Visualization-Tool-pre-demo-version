@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Visualizer MVP</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #FF6B6B; /* Soft Red */
+            --secondary: #4ECDC4; /* Teal */
+            --accent: #FFE66D; /* Yellow */
+            --dark: #2C3E50;
+        }
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #f7f9fc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            font-family: 'Fredoka One', cursive;
+            color: var(--dark);
+            margin-bottom: 10px;
+        }
+
+        /* The Control Panel */
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        input, select {
+            padding: 10px 15px;
+            font-size: 1.2rem;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-family: 'Fredoka One', cursive;
+            color: var(--dark);
+            width: 80px;
+            text-align: center;
+        }
+
+        select { width: auto; cursor: pointer; }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--secondary);
+        }
+
+        /* The Visualization Stage */
+        .stage {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            width: 100%;
+            max-width: 800px;
+            flex-wrap: wrap;
+        }
+
+        .group {
+            background: white;
+            padding: 20px;
+            border-radius: 20px;
+            border: 3px dashed #ddd;
+            min-width: 100px;
+            min-height: 100px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-content: center;
+            gap: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .operator-sign, .equals-sign {
+            font-family: 'Fredoka One', cursive;
+            font-size: 3rem;
+            color: var(--dark);
+        }
+
+        /* The Objects (Pizzas/Balloons) */
+        .item {
+            font-size: 2rem;
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            user-select: none; /* Kids can't highlight text */
+        }
+
+        /* Animation Keyframes */
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            80% { transform: scale(1.2); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .result-box {
+            border-color: var(--secondary);
+            background-color: #e0f7fa;
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>Math Explorer 🚀</h1>
+    <p style="color: #666; margin-bottom: 20px;">Change the numbers to see the magic!</p>
+
+    <div class="controls">
+        <input type="number" id="numA" value="2" min="1" max="10">
+        
+        <select id="operation">
+            <option value="add">➕ Add</option>
+            <option value="multiply">✖️ Multiply</option>
+            </select>
+
+        <input type="number" id="numB" value="3" min="1" max="10">
+
+        <select id="theme">
+            <option value="🍕">🍕 Pizza</option>
+            <option value="🎈">🎈 Balloon</option>
+            <option value="🍎">🍎 Apple</option>
+            <option value="🐱">🐱 Cat</option>
+        </select>
+    </div>
+
+    <div class="stage" id="stage">
+        </div>
+
+    <script>
+        // Select elements
+        const numAInput = document.getElementById('numA');
+        const numBInput = document.getElementById('numB');
+        const opSelect = document.getElementById('operation');
+        const themeSelect = document.getElementById('theme');
+        const stage = document.getElementById('stage');
+
+        // Main Logic Function
+        function update() {
+            const a = parseInt(numAInput.value) || 0;
+            const b = parseInt(numBInput.value) || 0;
+            const op = opSelect.value;
+            const emoji = themeSelect.value;
+
+            let html = '';
+            let resultCount = 0;
+
+            if (op === 'add') {
+                resultCount = a + b;
+                // Render Group A
+                html += createGroup(a, emoji);
+                // Render Plus Sign
+                html += `<div class="operator-sign">+</div>`;
+                // Render Group B
+                html += createGroup(b, emoji);
+                // Render Equals
+                html += `<div class="equals-sign">=</div>`;
+                // Render Result
+                html += createGroup(resultCount, emoji, true);
+
+            } else if (op === 'multiply') {
+                resultCount = a * b;
+                // For multiplication, we show 'A' groups of 'B'
+                html += `<div style="text-align:center; font-size:1.5rem; width:100%; margin-bottom:10px;">${a} groups of ${b}</div>`;
+                
+                // Render Visual Logic for Multiply
+                // We create a container for the groups
+                html += `<div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">`;
+                for(let i=0; i<a; i++) {
+                    html += createGroup(b, emoji);
+                }
+                html += `</div>`;
+                
+                html += `<div class="equals-sign" style="width:100%; text-align:center; margin-top:20px;">= ${resultCount} Total</div>`;
+            }
+
+            stage.innerHTML = html;
+        }
+
+        // Helper function to create a box of emojis
+        function createGroup(count, icon, isResult = false) {
+            let itemsHtml = '';
+            // Add a slight delay for each item so they pop in one by one
+            for(let i=0; i<count; i++) {
+                // Staggered animation: delay based on index 'i'
+                const delay = i * 0.05; 
+                itemsHtml += `<div class="item" style="animation-delay: ${delay}s">${icon}</div>`;
+            }
+            return `<div class="group ${isResult ? 'result-box' : ''}">${itemsHtml}</div>`;
+        }
+
+        // Add Event Listeners (Triggers)
+        // Whenever any input changes, run the update function
+        numAInput.addEventListener('input', update);
+        numBInput.addEventListener('input', update);
+        opSelect.addEventListener('change', update);
+        themeSelect.addEventListener('change', update);
+
+        // Run once on load to show initial state
+        update();
+
+    </script>
+</body>
+</html>
